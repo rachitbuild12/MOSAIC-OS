@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>MOSAIC OS Browser - Home</title>
+  <style>
+    body { background: #f4f6f9; color: #1e293b; margin: 16px; }
+    h1 { color: #0f4c81; font-size: 28px; margin-bottom: 10px; }
+    h2 { color: #1e40af; font-size: 20px; margin-top: 16px; margin-bottom: 8px; }
+    .card { background: #ffffff; border: 1px solid #cbd5e1; padding: 14px; margin-bottom: 14px; }
+    .badge { color: #047857; font-weight: bold; }
+    .warn { color: #b91c1c; background: #fef2f2; border: 1px solid #fca5a5; padding: 10px; }
+  </style>
+</head>
+<body>
+  <h1>Welcome to MOSAIC Browser Engine</h1>
+  <p>This is an <strong class="badge">original native Rust browser engine</strong> built for MOSAIC OS. It renders a documented subset of HTML and CSS directly to a pixel framebuffer.</p>
+
+  <div class="card">
+    <h2>Quick Navigation</h2>
+    <ul>
+      <li><a href="mosaic://docs">Engine Architecture &amp; Supported Subset</a></li>
+      <li><a href="mosaic://malformed">Malformed HTML Resilience Demo</a></li>
+      <li><a href="mosaic://about">Security &amp; VFS Sandbox Policy</a></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Supported Inline Formatting</h2>
+    <p>Paragraphs support <strong>strong</strong>, <b>bold</b>, <em>emphasis</em>, <i>italic</i>, <span style="color: #7c3aed;">styled spans</span>, and line breaks:<br>Here is text after a &lt;br&gt; tag.</p>
+    <h3>Ordered Checklist</h3>
+    <ol>
+      <li>Bounded HTML tokenizer &amp; tree builder</li>
+      <li>CSS box model (margin, padding, borders)</li>
+      <li>Native framebuffer &amp; bitmap font rendering</li>
+    </ol>
+  </div>
+
+  <div class="warn">
+    <b>Security Notice:</b> External schemes like <code>https://example.com</code> or <code>file:///C:/Windows</code> are strictly rejected. No JavaScript is executed.
+  </div>
+</body>
+</html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Security &amp; VFS Policy</title>
+  <style>
+    body { background: #f8fafc; color: #0f172a; margin: 16px; }
+    h1 { color: #0f766e; font-size: 26px; }
+    .policy { background: #ffffff; border: 1px solid #99f6e4; padding: 12px; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Security &amp; Sandbox Guarantees</h1>
+  <p><a href="mosaic://home">&larr; Back to Home</a></p>
+  <div class="policy">
+    <ul>
+      <li><b>No JavaScript:</b> Scripts are never parsed or executed.</li>
+      <li><b>Strict VFS Root:</b> Only files inside the sandboxed <code>vfs/</code> directory are accessible.</li>
+      <li><b>Path Traversal Blocked:</b> Any <code>..</code>, drive letter, or UNC path is rejected.</li>
+      <li><b>Scheme Allowlist:</b> Only <code>mosaic://</code> and <code>vfs:/</code> are permitted.</li>
+      <li><b>Bounded Resources:</b> Input size, DOM depth, CSS rules, and image dimensions are capped.</li>
+    </ul>
+  </div>
+</body>
+</html>

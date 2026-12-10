@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>MOSAIC Engine - Architecture</title>
+  <style>
+    body { background: #ffffff; color: #111827; margin: 16px; }
+    h1 { color: #1d4ed8; font-size: 26px; }
+    .box { background: #eff6ff; border: 2px solid #93c5fd; padding: 12px; margin-top: 12px; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <h1>MOSAIC Engine Documentation</h1>
+  <p><a href="mosaic://home">&larr; Back to Home</a></p>
+
+  <div class="box">
+    <h2>Pipeline Stages</h2>
+    <ol>
+      <li><b>HTML Tokenizer:</b> Streaming state machine with bounded input size (256 KB).</li>
+      <li><b>DOM Tree Builder:</b> Arena-allocated nodes with bounded nesting depth (64 levels).</li>
+      <li><b>CSS Resolver:</b> Tag, class, ID, and inline style matching with box properties.</li>
+      <li><b>Layout Engine:</b> Block boxes, inline word-wrapping, lists, and hit-testable links.</li>
+      <li><b>Framebuffer Painter:</b> 32-bit ARGB software rasterizer + native bitmap font.</li>
+    </ol>
+  </div>
+
+  <h2>Embedded BMP Image Test</h2>
+  <p>Below is a local VFS BMP image decoded by the native Rust BMP decoder (or fallback alt-box if absent):</p>
+  <img src="mosaic://logo.bmp" alt="MOSAIC OS Emblem (32x32 BMP)" />
+
+  <p>Return to <a href="mosaic://home">Home</a> or inspect <a href="mosaic://about">Security Policy</a>.</p>
+</body>
+</html>

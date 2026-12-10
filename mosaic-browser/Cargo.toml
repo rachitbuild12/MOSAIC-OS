@@ -1,0 +1,7 @@
+[package]
+name = "mosaic-browser"
+version = "0.1.0"
+edition = "2021"
+description = "Original native Rust browser engine for MOSAIC OS"
+
+[dependencies]

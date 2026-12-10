@@ -1,0 +1,18 @@
+# MOSAIC OS Architecture Overview
+---
+Slide 1: MOSAIC OS Native Utilities
+- Files: Sandboxed VFS manager & file search
+- Terminal: Genuine command parser & kernel/service CLI
+- Settings: Persistent themes, display, input & capabilities
+- System Monitor: Real memory frames, uptime & diagnostics
+- Notifications: Bounded event-driven alert center
+---
+Slide 2: Security & Isolation
+- Strict VFS root enforcement (no .. traversal)
+- Capability-gated operations
+- Zero external browser or Electron dependencies
+---
+Slide 3: Native Framebuffer UI
+- 32-bit ARGB software framebuffer
+- Embedded bitmap font renderer
+- Themeable shared widget toolkit

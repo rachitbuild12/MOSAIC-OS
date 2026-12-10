@@ -1,0 +1,7 @@
+[package]
+name = "mosaic-apps"
+version = "0.1.0"
+edition = "2021"
+description = "Native Utilities and System Applications for MOSAIC OS"
+
+[dependencies]
