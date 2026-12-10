@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""MOSAIC Security Center — Native GTK3 interface backed by real Debian services."""
+
+import subprocess
+import gi
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+
+
+def run_cmd(args):
+    try:
+        res = subprocess.run(args, capture_output=True, text=True, timeout=10)
+        out = (res.stdout or "") + (res.stderr or "")
+        return res.returncode, out.strip() or "(no output)"
+    except Exception as exc:
+        return 1, f"Command error: {exc}"
+
+
+class MosaicSecurityCenter(Gtk.Window):
+    def __init__(self):
+        super().__init__(title="MOSAIC Security Center")
+        self.set_default_size(940, 620)
+        self.set_border_width(10)
+
+        vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.add(vbox)
+
+        header = Gtk.Label()
+        header.set_markup(
+            "<b>MOSAIC OS Security Center</b>  —  <i>Your system. Your rules. Your capabilities.</i>"
+        )
+        header.set_xalign(0.0)
+        vbox.pack_start(header, False, False, 0)
+
+        self.notebook = Gtk.Notebook()
+        vbox.pack_start(self.notebook, True, True, 0)
+
+        self.net_view = self._add_tab("Network Guard (nftables)", self.refresh_network)
+        self.mac_view = self._add_tab("AppArmor & Services", self.refresh_services)
+        self.trust_view = self._add_tab("Trust Manager (APT)", self.refresh_trust)
+        self._add_labs_tab()
+
+        self.status = Gtk.Label(label="Ready")
+        self.status.set_xalign(0.0)
+        vbox.pack_start(self.status, False, False, 0)
+
+        self.refresh_network()
+        self.refresh_services()
+        self.refresh_trust()
+
+    def _add_tab(self, title, refresh_cb):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        btn_row = Gtk.Box(spacing=6)
+        btn = Gtk.Button(label="Refresh")
+        btn.connect("clicked", lambda *_: refresh_cb())
+        btn_row.pack_start(btn, False, False, 0)
+
+        if title.startswith("Network"):
+            reload_btn = Gtk.Button(label="Reload nftables (pkexec)")
+            reload_btn.connect("clicked", lambda *_: self.reload_nftables())
+            btn_row.pack_start(reload_btn, False, False, 0)
+        elif title.startswith("Trust"):
+            upd_btn = Gtk.Button(label="Check Signed Updates (pkexec)")
+            upd_btn.connect("clicked", lambda *_: self.check_updates())
+            btn_row.pack_start(upd_btn, False, False, 0)
+
+        box.pack_start(btn_row, False, False, 0)
+
+        scrolled = Gtk.ScrolledWindow()
+        tv = Gtk.TextView(editable=False, monospace=True)
+        scrolled.add(tv)
+        box.pack_start(scrolled, True, True, 0)
+
+        self.notebook.append_page(box, Gtk.Label(label=title))
+        return tv
+
+    def _add_labs_tab(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        box.set_border_width(12)
+        info = Gtk.Label(
+            label="Launch an isolated Bubblewrap (bwrap) Disposable Lab in MATE Terminal.\n"
+            "Temporary home storage is cleaned up automatically on exit."
+        )
+        info.set_xalign(0.0)
+        box.pack_start(info, False, False, 0)
+
+        row = Gtk.Box(spacing=8)
+        off_btn = Gtk.Button(label="Launch Offline Lab (--unshare-net)")
+        off_btn.connect("clicked", lambda *_: self.launch_lab("offline"))
+        on_btn = Gtk.Button(label="Launch Networked Lab")
+        on_btn.connect("clicked", lambda *_: self.launch_lab("online"))
+        row.pack_start(off_btn, False, False, 0)
+        row.pack_start(on_btn, False, False, 0)
+        box.pack_start(row, False, False, 0)
+
+        self.notebook.append_page(box, Gtk.Label(label="Disposable Labs"))
+
+    def _set_text(self, tv, text):
+        tv.get_buffer().set_text(text)
+
+    def refresh_network(self):
+        _, ifaces = run_cmd(["ip", "-br", "addr"])
+        _, conns = run_cmd(["ss", "-tunap"])
+        _, nft = run_cmd(["nft", "list", "ruleset"])
+        _, logs = run_cmd(["journalctl", "-k", "-n", "15", "-g", "MOSAIC-NFT-DROP", "--no-pager"])
+        self._set_text(
+            self.net_view,
+            f"=== INTERFACES (ip -br addr) ===\n{ifaces}\n\n"
+            f"=== ACTIVE SOCKETS (ss -tunap) ===\n{conns}\n\n"
+            f"=== NFTABLES RULESET ===\n{nft}\n\n"
+            f"=== RECENT DROPPED PACKET LOGS ===\n{logs}\n",
+        )
+
+    def refresh_services(self):
+        lines = []
+        for svc in ("nftables", "apparmor", "NetworkManager", "lightdm"):
+            _, st = run_cmd(["systemctl", "is-active", svc])
+            lines.append(f"{svc:20s}: {st}")
+        _, aa = run_cmd(["aa-status"])
+        self._set_text(
+            self.mac_view,
+            "=== SYSTEMD SECURITY SERVICES ===\n"
+            + "\n".join(lines)
+            + f"\n\n=== APPARMOR STATUS ===\n{aa}\n",
+        )
+
+    def refresh_trust(self):
+        _, pkgs = run_cmd(["dpkg-query", "-W", "-f=${Package}\t${Version}\t${Status}\n"])
+        _, repos = run_cmd(["apt-cache", "policy"])
+        sample = "\n".join(pkgs.splitlines()[:80])
+        self._set_text(
+            self.trust_view,
+            f"=== APT REPOSITORIES & TRUST ===\n{repos}\n\n"
+            f"=== INSTALLED PACKAGES (first 80) ===\n{sample}\n",
+        )
+
+    def reload_nftables(self):
+        rc, out = run_cmd(["pkexec", "nft", "-f", "/etc/nftables.conf"])
+        self.status.set_text("nftables reloaded" if rc == 0 else f"nftables error: {out}")
+        self.refresh_network()
+
+    def check_updates(self):
+        rc, out = run_cmd(["pkexec", "apt-get", "update"])
+        self.status.set_text("APT metadata updated" if rc == 0 else f"APT update error: {out}")
+        self.refresh_trust()
+
+    def launch_lab(self, mode):
+        subprocess.Popen(
+            ["mate-terminal", "--", "/usr/local/bin/mosaic-disposable-lab", "lab-1", mode]
+        )
+        self.status.set_text(f"Launched Disposable Lab ({mode})")
+
+
+if __name__ == "__main__":
+    win = MosaicSecurityCenter()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()

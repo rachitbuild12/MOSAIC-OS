@@ -1,0 +1,17 @@
+[package]
+name = "mosaic_desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+mosaic_abi = { path = "../runtime/abi" }
+mosaic_drivers = { path = "../drivers" }
+mosaic_ui = { path = "../ui" }
+mosaic_app_terminal = { path = "../apps/terminal" }
+mosaic_app_writer = { path = "../apps/writer" }
+mosaic_app_sheets = { path = "../apps/sheets" }
+mosaic_app_system_monitor = { path = "../apps/system-monitor" }
+mosaic_app_files = { path = "../apps/files" }
+mosaic_app_settings = { path = "../apps/settings" }
+mosaic_app_capability_manager = { path = "../apps/capability-manager" }

@@ -1,0 +1,17 @@
+# MOSAIC OS — Curated Lightweight Cybersecurity & Hardening Suite
+nftables
+apparmor
+apparmor-utils
+bubblewrap
+nmap
+tcpdump
+tshark
+gnupg
+lynis
+chkrootkit
+iproute2
+dnsutils
+curl
+wget
+ca-certificates
+git

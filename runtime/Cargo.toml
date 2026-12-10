@@ -1,0 +1,9 @@
+[package]
+name = "mosaic_runtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+mosaic_abi = { path = "abi" }
+spin = "0.9"

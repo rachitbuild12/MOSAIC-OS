@@ -107,6 +107,24 @@ impl SystemRegistry {
                     scope: "config".to_string(),
                     enabled: true,
                 },
+                CapabilityInfo {
+                    name: "net.ethernet".to_string(),
+                    description: "Access Ethernet / network interface hardware".to_string(),
+                    scope: "network".to_string(),
+                    enabled: false,
+                },
+                CapabilityInfo {
+                    name: "net.outbound".to_string(),
+                    description: "Initiate outbound network connections".to_string(),
+                    scope: "network".to_string(),
+                    enabled: false,
+                },
+                CapabilityInfo {
+                    name: "net.inbound".to_string(),
+                    description: "Accept inbound network connections".to_string(),
+                    scope: "network".to_string(),
+                    enabled: false,
+                },
             ],
             apps: vec![
                 AppInfo {

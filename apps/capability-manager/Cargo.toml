@@ -1,0 +1,12 @@
+[package]
+name = "mosaic_app_capability_manager"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+mosaic_abi = { path = "../../runtime/abi" }
+mosaic_ui = { path = "../../ui" }
+mosaic_drivers = { path = "../../drivers" }
+mosaic_runtime = { path = "../../runtime" }
+mosaic_capabilities = { path = "../../capabilities" }

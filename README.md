@@ -1,18 +1,23 @@
 # MOSAIC OS
 
-Native Rust browser engine and system utilities for **MOSAIC OS**.
+> **"Your system. Your rules. Your capabilities."**
 
-## Workspace Crates
-- `mosaic-browser/` — Original native Rust HTML/CSS browser engine with sandboxed VFS, 32-bit ARGB framebuffer, bitmap font, native BMP decoder, and persistent bookmarks/history.
-- `mosaic-apps/` — Native system utilities (**Files**, **Terminal**, **Settings**, **System Monitor**, **Notifications**, **Slides**) built on a shared framebuffer UI toolkit, sandboxed VFS, service/capability registry, and kernel telemetry APIs.
+MOSAIC OS is an independent `no_std` x86-64 operating system written in Rust, booted via the **Limine boot protocol**, and verified on **QEMU**.
 
-## Build & Test
+## Quick Start
+
 ```powershell
-cargo test --workspace
+# Build kernel + Limine ISO
+./tools/build.ps1
+
+# Boot in QEMU (512 MB RAM, 1 vCPU, COM1 serial on stdio)
+./tools/run-qemu.ps1
 ```
 
-## Run
-```powershell
-cargo run -p mosaic-browser
-cargo run -p mosaic-apps
-```
+## Documentation
+- [Architecture](docs/ARCHITECTURE.md)
+- [Shared API Contracts](docs/API/INTERFACES.md)
+- [Development Guide](docs/DEVELOPMENT.md)
+- [Testing & Verification](docs/TESTING.md)
+- [Known Limitations](docs/KNOWN_LIMITATIONS.md)
+- [Team Ownership](docs/TEAM_OWNERSHIP.md)

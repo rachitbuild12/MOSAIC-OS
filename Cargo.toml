@@ -1,6 +1,55 @@
 [workspace]
 resolver = "2"
 members = [
+    "runtime/abi",
+    "runtime",
+    "capabilities",
+    "drivers",
+    "storage",
+    "ui",
+    "desktop",
+    "apps/terminal",
+    "apps/writer",
+    "apps/sheets",
+    "apps/system-monitor",
+    "apps/files",
+    "apps/settings",
+    "apps/capability-manager",
+    "kernel",
+    "tools/mkdisk",
+]
+exclude = [
+    "experimental",
     "mosaic-browser",
     "mosaic-apps",
 ]
+default-members = [
+    "runtime/abi",
+    "runtime",
+    "capabilities",
+    "drivers",
+    "storage",
+    "ui",
+    "desktop",
+    "apps/terminal",
+    "apps/writer",
+    "apps/sheets",
+    "apps/system-monitor",
+    "apps/files",
+    "apps/settings",
+    "apps/capability-manager",
+    "kernel",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[profile.dev]
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+opt-level = 2
+lto = false

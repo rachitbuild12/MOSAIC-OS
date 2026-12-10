@@ -1,5 +1,14 @@
 /target/
+**/*.rs.bk
+*.iso
+tools/limine/
+tools/xorriso/
+.DS_Store
+Thumbs.db
 **/target/
 **/state/
-*.pdb
-*.log
+/dist/
+debian-live/chroot/
+debian-live/binary/
+debian-live/cache/
+debian-live/.build/

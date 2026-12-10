@@ -244,3 +244,122 @@ fn test_render_all_apps_including_slides() {
 
     let _ = fs::remove_dir_all(&root);
 }
+
+#[test]
+fn test_network_guard_packet_validation_and_firewall() {
+    use mosaic_apps::core::netguard::{
+        Direction, DownloadTrustLevel, NetPolicy, NetworkGuard, ParsedPacket, TransportProto,
+        UpdatePackage, MAX_PACKET_BYTES,
+    };
+    use mosaic_apps::core::services::SystemRegistry;
+
+    let mut ng = NetworkGuard::new();
+    let mut reg = SystemRegistry::new();
+
+    // 1. Malformed / truncated / oversized packets rejected safely
+    assert!(ng.inspect_raw_packet(&[0x45, 0x00]).is_err());
+    let oversized = vec![0u8; MAX_PACKET_BYTES + 10];
+    assert!(ng.inspect_raw_packet(&oversized).is_err());
+
+    // Valid Ethernet + IPv4 + TCP frame (54 bytes)
+    let mut valid = vec![0u8; 54];
+    valid[12..14].copy_from_slice(&0x0800u16.to_be_bytes());
+    valid[14] = 0x45; // IPv4, IHL=5 (20 bytes)
+    valid[16..18].copy_from_slice(&40u16.to_be_bytes()); // total_len = 40
+    valid[23] = 6; // TCP
+    valid[36..38].copy_from_slice(&80u16.to_be_bytes()); // dst_port = 80
+    let parsed = ng.inspect_raw_packet(&valid).expect("Valid IPv4/TCP packet should parse");
+    assert_eq!(parsed.dst_port, 80);
+
+    // 2. Capability denial when net.ethernet is disabled (default)
+    assert!(ng.evaluate_packet(&parsed, Direction::Outbound, "terminal", &reg).is_err());
+
+    // Enable network capabilities
+    reg.set_capability("net.ethernet", true).unwrap();
+    reg.set_capability("net.outbound", true).unwrap();
+    reg.set_capability("net.inbound", true).unwrap();
+
+    // Terminal has Allow policy -> outbound allowed
+    assert!(ng.evaluate_packet(&parsed, Direction::Outbound, "terminal", &reg).is_ok());
+
+    // Browser has Ask First policy -> blocked until allowed
+    assert!(ng.evaluate_packet(&parsed, Direction::Outbound, "browser", &reg).is_err());
+    ng.cycle_app_policy("browser"); // AskFirst -> Deny
+    assert_eq!(ng.app_policies[0].1, NetPolicy::Deny);
+    ng.cycle_app_policy("browser"); // Deny -> Allow
+    assert!(ng.evaluate_packet(&parsed, Direction::Outbound, "browser", &reg).is_ok());
+
+    // 3. Default-deny unsolicited inbound, allow established ACK
+    let unsolicited = ParsedPacket {
+        src_ip: [1, 2, 3, 4],
+        dst_ip: [10, 0, 2, 15],
+        proto: TransportProto::Tcp,
+        src_port: 40000,
+        dst_port: 22,
+        payload_len: 0,
+        is_established_ack: false,
+    };
+    assert!(ng.evaluate_packet(&unsolicited, Direction::Inbound, "terminal", &reg).is_err());
+
+    let established = ParsedPacket {
+        is_established_ack: true,
+        ..unsolicited
+    };
+    assert!(ng.evaluate_packet(&established, Direction::Inbound, "terminal", &reg).is_ok());
+
+    // 4. Download Trust & Update verification
+    let exe = ng.assess_download("setup.exe", b"MZ\x90\x00");
+    assert_eq!(exe.trust, DownloadTrustLevel::UntrustedExecutable);
+    let bin = ng.assess_download("safe.txt", &[0x00, 0xFF, 0x10]);
+    assert_eq!(bin.trust, DownloadTrustLevel::UnknownBinary);
+
+    let pkg = UpdatePackage {
+        version: "1.0.0",
+        payload: b"data",
+        signature: None,
+    };
+    assert!(ng.verify_update_package(&pkg).is_err());
+}
+
+#[test]
+fn test_profiles_and_command_palette() {
+    use mosaic_apps::apps::settings::ControlTab;
+    use mosaic_apps::core::settings::UserProfile;
+
+    let root = temp_dir("ux");
+    let vfs_dir = root.join("vfs");
+    let state_dir = root.join("state");
+    copy_sample_vfs(&vfs_dir);
+
+    {
+        let vfs = Vfs::new(&vfs_dir).unwrap();
+        let store = SettingsStore::new(&state_dir).unwrap();
+        let mut shell = DesktopShell::new(vfs, store);
+
+        shell.toggle_command_palette();
+        assert!(shell.palette_open);
+        shell.palette_query = "Network".to_string();
+        let actions = shell.palette_actions();
+        assert_eq!(actions[0].0, "open:netguard");
+        shell.run_palette_action(actions[0].0);
+        assert_eq!(shell.active_app, ActiveApp::Settings);
+        assert_eq!(shell.settings_app.active_tab, ControlTab::NetworkGuard);
+
+        shell.settings.profile = UserProfile::Development;
+        shell.settings_app.save_settings(
+            &shell.settings,
+            &shell.settings_store,
+            &shell.registry,
+            &mut shell.notifications,
+        );
+    }
+
+    {
+        let vfs = Vfs::new(&vfs_dir).unwrap();
+        let store = SettingsStore::new(&state_dir).unwrap();
+        let shell = DesktopShell::new(vfs, store);
+        assert_eq!(shell.settings.profile, UserProfile::Development);
+    }
+
+    let _ = fs::remove_dir_all(&root);
+}

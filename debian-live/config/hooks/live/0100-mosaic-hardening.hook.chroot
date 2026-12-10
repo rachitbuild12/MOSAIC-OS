@@ -1,0 +1,17 @@
+#!/bin/sh
+set -e
+
+# Enable core MOSAIC security & networking services
+systemctl enable nftables || true
+systemctl enable apparmor || true
+systemctl enable NetworkManager || true
+systemctl enable lightdm || true
+
+# Ensure executable permissions on MOSAIC native tools
+chmod +x /usr/local/bin/mosaic-security-center || true
+chmod +x /usr/local/bin/mosaic-disposable-lab || true
+
+# Customize OS identity (preserving Debian base compatibility)
+if [ -f /etc/os-release ]; then
+    sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="MOSAIC OS (Debian Bookworm)"/' /etc/os-release || true
+fi

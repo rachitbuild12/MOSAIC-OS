@@ -4,6 +4,43 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UserProfile {
+    Personal,
+    Work,
+    Study,
+    Development,
+}
+
+impl UserProfile {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            UserProfile::Personal => "Personal",
+            UserProfile::Work => "Work",
+            UserProfile::Study => "Study",
+            UserProfile::Development => "Development",
+        }
+    }
+
+    pub fn from_str(s: &str) -> Self {
+        match s.trim() {
+            "Work" => UserProfile::Work,
+            "Study" => UserProfile::Study,
+            "Development" => UserProfile::Development,
+            _ => UserProfile::Personal,
+        }
+    }
+
+    pub fn next(&self) -> Self {
+        match self {
+            UserProfile::Personal => UserProfile::Work,
+            UserProfile::Work => UserProfile::Study,
+            UserProfile::Study => UserProfile::Development,
+            UserProfile::Development => UserProfile::Personal,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Theme {
     Light,
     Dark,
@@ -42,6 +79,7 @@ impl Theme {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Settings {
+    pub profile: UserProfile,
     pub theme: Theme,
     pub font_scale: i32,
     pub show_status_bar: bool,
@@ -54,6 +92,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            profile: UserProfile::Personal,
             theme: Theme::Light,
             font_scale: 100,
             show_status_bar: true,
@@ -89,6 +128,7 @@ impl SettingsStore {
                 continue;
             };
             match k.trim() {
+                "profile" => s.profile = UserProfile::from_str(v),
                 "theme" => s.theme = Theme::from_str(v),
                 "font_scale" => {
                     if let Ok(n) = v.trim().parse::<i32>() {
@@ -116,7 +156,8 @@ impl SettingsStore {
 
     pub fn save(&self, s: &Settings) -> Result<(), String> {
         let data = format!(
-            "theme={}\nfont_scale={}\nshow_status_bar={}\nscroll_speed={}\nkey_repeat_ms={}\nshow_desktop_clock={}\nauto_save={}\n",
+            "profile={}\ntheme={}\nfont_scale={}\nshow_status_bar={}\nscroll_speed={}\nkey_repeat_ms={}\nshow_desktop_clock={}\nauto_save={}\n",
+            s.profile.as_str(),
             s.theme.as_str(),
             s.font_scale,
             s.show_status_bar,
